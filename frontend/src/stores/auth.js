@@ -1,0 +1,44 @@
+import { defineStore } from 'pinia'
+import { ref, computed } from 'vue'
+import api from '../api/axios.js'
+
+export const useAuthStore = defineStore('auth', () => {
+  const token = ref(localStorage.getItem('token'))
+  const user = ref(JSON.parse(localStorage.getItem('user') || 'null'))
+
+  const isAuthenticated = computed(() => !!token.value)
+
+  function setSession(newToken, newUser) {
+    token.value = newToken
+    user.value = newUser
+    localStorage.setItem('token', newToken)
+    localStorage.setItem('user', JSON.stringify(newUser))
+  }
+
+  function clearSession() {
+    token.value = null
+    user.value = null
+    localStorage.removeItem('token')
+    localStorage.removeItem('user')
+  }
+
+  async function login(email, password) {
+    const res = await api.post('/auth/login', { email, password })
+    setSession(res.data.token, res.data.user)
+    return res.data
+  }
+
+  async function register(email, password) {
+    await api.post('/auth/register', { email, password })
+  }
+
+  function logout() {
+    clearSession()
+  }
+
+  function checkAuth() {
+    return isAuthenticated.value
+  }
+
+  return { token, user, isAuthenticated, login, register, logout, checkAuth }
+})
